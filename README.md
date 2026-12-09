@@ -9,6 +9,7 @@
 This extension provides following features:
 
 * Notifies you when you try to use `getConfig()`, `getClient()`, `getFacade()`, `getFactory()`, `getSharedConfig()`, `getQueryContainer()` methods without specifying theirs types in a class's DocBlock.
+* Opt-in (`rules.neon`): `sprykerSuite.propelConvertedColumnRawWrite` flags writes of Propel ENUM, ARRAY and SET columns that skip the value conversion: `update([...])` with such a column as key and `Criteria::add()`, `addAnd()`, `addOr()`, `addCond()` with its `COL_*` constant. These columns are stored in a converted form (an ENUM as the index of its value), which only the entity setters and the generated `filterBy*()` methods apply. MariaDB casts the raw value by luck, PostgreSQL rejects it. The column types are read from the `*.schema.xml` files listed in the `sprykerPropelSchemaFilePatterns` parameter (relative to the working directory; the defaults fit the Spryker suite and projects), so no built ORM is needed. `where()` is not checked because Propel converts the value for phpName clauses. `update([...], null, true)` is accepted because it saves through the entity setters.
 
 
 ## Usage

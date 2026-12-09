@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<database xmlns="spryker:schema-01" name="zed" namespace="Orm\Zed\FixtureCompany\Persistence" package="src.Orm.Zed.FixtureCompany.Persistence">
+    <table name="spy_fixture_company">
+        <column name="id_fixture_company" required="true" type="INTEGER" primaryKey="true"/>
+        <column name="name" type="VARCHAR" size="255"/>
+        <column name="is_active" type="BOOLEAN"/>
+        <column name="fk_parent_fixture_company" type="INTEGER"/>
+        <column name="status" type="ENUM" valueSet="pending,approved,denied"/>
+    </table>
+</database>
