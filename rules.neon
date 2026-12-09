@@ -3,6 +3,15 @@
 # core violations, so consumers opt in explicitly (e.g. a project phpstan.neon)
 # and gate the rollout via ignoreErrors identifiers. Core scans that include only
 # extension.neon are unaffected.
+parametersSchema:
+    sprykerPropelSchemaFilePatterns: listOf(string())
+
+parameters:
+    sprykerPropelSchemaFilePatterns:
+        - src/*/*/src/*/Zed/*/Persistence/Propel/Schema/*.schema.xml
+        - src/Pyz/Zed/*/Persistence/Propel/Schema/*.schema.xml
+        - vendor/spryker*/*/src/*/Zed/*/Persistence/Propel/Schema/*.schema.xml
+
 services:
     -
         class: SprykerSdk\PHPStanSpryker\Rules\Spryker\StatelessComponentRule
@@ -41,5 +50,18 @@ services:
 
     -
         class: SprykerSdk\PHPStanSpryker\Rules\Spryker\ApiPlatformProviderProcessorRule
+        tags:
+            - phpstan.rules.rule
+
+    # Propel ENUM / ARRAY / SET columns written without the conversion (update(), Criteria::add()).
+    # Schema files are read from sprykerPropelSchemaFilePatterns, relative to the working directory.
+    -
+        class: SprykerSdk\PHPStanSpryker\Rules\Spryker\PropelSchemaConvertedColumns
+        arguments:
+            schemaFilePatterns: %sprykerPropelSchemaFilePatterns%
+            rootDirectory: %currentWorkingDirectory%
+
+    -
+        class: SprykerSdk\PHPStanSpryker\Rules\Spryker\PropelConvertedColumnRawWriteRule
         tags:
             - phpstan.rules.rule

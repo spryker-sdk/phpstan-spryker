@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<database xmlns="spryker:schema-01" name="zed" namespace="Orm\Zed\FixtureCompany\Persistence" package="src.Orm.Zed.FixtureCompany.Persistence">
+    <table name="spy_fixture_company">
+        <column name="params" type="ARRAY"/>
+        <column name="flags" type="SET" valueSet="a,b" phpName="FeatureFlags"/>
+    </table>
+</database>
