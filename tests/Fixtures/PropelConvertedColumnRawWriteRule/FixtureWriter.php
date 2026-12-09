@@ -49,4 +49,10 @@ class FixtureWriter
         (new SpyFixtureCompany())->setStatus('pending')->save();
         SpyFixtureCompanyQuery::create()->filterByStatus('pending')->where('Status = ?', 'pending');
     }
+
+    public function whereWithBindingType(): void
+    {
+        SpyFixtureCompanyQuery::create()->where('spy_fixture_company.status = ?', 'pending', 2);
+        SpyFixtureCompanyQuery::create()->where('spy_fixture_company.name = ?', 'x', 2);
+    }
 }

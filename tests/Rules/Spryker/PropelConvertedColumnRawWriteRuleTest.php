@@ -52,6 +52,7 @@ class PropelConvertedColumnRawWriteRuleTest extends RuleTestCase
             [$this->buildUpdateMessage('spy_fixture_company.flags', 'SET', 'a bitmask', 'FeatureFlags'), 23],
             [$this->buildCriteriaMessage('spy_fixture_company.status', 'ENUM', 'the index of its value', 'add', 'Status'), 40],
             [$this->buildCriteriaMessage('spy_fixture_company.status', 'ENUM', 'the index of its value', 'add', 'Status'), 44],
+            [str_replace('add()', 'where() with a binding type', $this->buildCriteriaMessage('spy_fixture_company.status', 'ENUM', 'the index of its value', 'add', 'Status')), 55],
         ]);
     }
 

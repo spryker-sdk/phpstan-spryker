@@ -82,7 +82,7 @@ namespace Propel\Runtime\ActiveQuery {
             return 0;
         }
 
-        public function where(string $clause, mixed $value = null): static
+        public function where(string $clause, mixed $value = null, ?int $bindingType = null): static
         {
             return $this;
         }

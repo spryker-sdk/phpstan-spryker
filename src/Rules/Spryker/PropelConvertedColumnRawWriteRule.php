@@ -24,9 +24,10 @@ use PHPStan\Type\ObjectType;
  * generated query filterBy*() methods convert the value. This rule flags the write paths that skip it:
  *
  * - ModelCriteria::update() with a phpName key of such a column (not with $forceIndividualSaves, which uses setters).
- * - Criteria::add(), addAnd(), addOr() and addCond() with a "table.column" name of such a column.
+ * - Criteria::add(), addAnd(), addOr(), addUsingAlias() and addCond() with a "table.column" name of such a column.
  *
- * ModelCriteria::where() is not checked: with a phpName clause Propel converts the value itself.
+ * - ModelCriteria::where() with a binding type and a raw "table.column" name. A where() clause with a phpName
+ *   column ("Status = ?") is not flagged: Propel converts the value itself.
  * A value that is already converted by hand is flagged as well; suppress the line in that case.
  *
  * @implements \PHPStan\Rules\Rule<\PhpParser\Node\Expr\MethodCall>
@@ -35,12 +36,14 @@ final class PropelConvertedColumnRawWriteRule implements Rule
 {
     private const string GENERATED_QUERY_CLASS_PATTERN = '#^Orm\\\\.+\\\\(\w+)Query$#';
 
+    private const string MODEL_CRITERIA_CLASS = 'Propel\Runtime\ActiveQuery\ModelCriteria';
+
     private const string CRITERIA_CLASS = 'Propel\Runtime\ActiveQuery\Criteria';
 
     /**
      * @var array<string, int>
      */
-    private const array CRITERIA_METHOD_COLUMN_ARGUMENT_POSITIONS = ['add' => 0, 'addand' => 0, 'addor' => 0, 'addcond' => 1];
+    private const array CRITERIA_METHOD_COLUMN_ARGUMENT_POSITIONS = ['add' => 0, 'addand' => 0, 'addor' => 0, 'addusingalias' => 0, 'addcond' => 1];
 
     /**
      * @var list<string>
@@ -82,6 +85,10 @@ final class PropelConvertedColumnRawWriteRule implements Rule
         $methodName = $node->name->toLowerString();
         if ($methodName === 'update') {
             return $this->checkUpdate($node, $scope);
+        }
+
+        if ($methodName === 'where') {
+            return $this->checkWhere($node, $scope);
         }
 
         if (isset(static::CRITERIA_METHOD_COLUMN_ARGUMENT_POSITIONS[$methodName])) {
@@ -156,6 +163,32 @@ final class PropelConvertedColumnRawWriteRule implements Rule
             $column = $this->schemaConvertedColumns->findByColumnName($tableName, $columnName);
             if ($column !== null) {
                 $errors[] = $this->buildError($column, $methodName . '()', 'the generated query filterBy' . PropelSchemaConvertedColumns::toPhpName($columnName) . '()', $node->getStartLine());
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Only a clause with a binding type and a raw "table.column" name writes the raw value.
+     *
+     * @return list<\PHPStan\Rules\IdentifierRuleError>
+     */
+    private function checkWhere(MethodCall $node, Scope $scope): array
+    {
+        $arguments = $node->getArgs();
+        if (!isset($arguments[0], $arguments[2]) || !(new ObjectType(static::MODEL_CRITERIA_CLASS))->isSuperTypeOf($scope->getType($node->var))->yes()) {
+            return [];
+        }
+
+        $errors = [];
+        foreach ($scope->getType($arguments[0]->value)->getConstantStrings() as $clauseType) {
+            preg_match_all('#\b([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)\b#', $clauseType->getValue(), $matches, PREG_SET_ORDER);
+            foreach ($matches as $match) {
+                $column = $this->schemaConvertedColumns->findByColumnName($match[1], $match[2]);
+                if ($column !== null) {
+                    $errors[] = $this->buildError($column, 'where() with a binding type', 'the generated query filterBy' . PropelSchemaConvertedColumns::toPhpName($match[2]) . '()', $node->getStartLine());
+                }
             }
         }
 
